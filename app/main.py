@@ -13,7 +13,7 @@ class Post(BaseModel):
     title: str
     content: str
     published: bool = True
-    
+
 while True:
     try:
         conn = psycopg2.connect(host = 'localhost', database = 'fastapi', user = 'postgres', 
@@ -47,39 +47,44 @@ async def root():
 
 @app.get("/posts")
 async def get_posts():
-    return {"data": my_posts}
+    cursor.execute("""SELECT * FROM posts""")
+    posts = cursor.fetchall()
+    return {"data": posts}
 
 @app.post("/posts", status_code=status.HTTP_201_CREATED)
 async def create_posts(post: Post):
-    post_dict = post.model_dump()
-    post_dict["id"] = randrange(1,10000)
-    my_posts.append(post_dict)
-    return {"post": post_dict}
+    cursor.execute("""INSERT INTO posts (title, content, published) VALUES (%s, %s, %s) RETURNING *""", 
+                   (post.title, post.content, post.published))
+    new_post = cursor.fetchone()
+    conn.commit()
+    return {"post": new_post}
 
 @app.get("/posts/{id}")
 async def get_post(id: int):
-    post = find_post(id)
-    if not post:
+    cursor.execute("""SELECT * FROM posts WHERE id = %s """, (id,))
+    post = cursor.fetchone()
+    if post == None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, 
                             detail=f"the post with id {id} is not found")
     return {"post details": post}
 
 @app.delete("/posts/{id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_post(id: int):
-    post_index = get_post_index(id)
-    if post_index == None:
+    cursor.execute("""DELETE FROM posts WHERE id = %s RETURNING *""", (id,))
+    deleted_post = cursor.fetchone()
+    conn.commit()
+    if deleted_post == None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail=f"the post with id {id} is not found")
-    my_posts.pop(post_index)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @app.put("/posts/{id}")
 async def update_post(id: int, post: Post):
-    post_index = get_post_index(id)
-    if post_index == None:
+    cursor.execute("""UPDATE posts SET title = %s, content = %s, published = %s WHERE id = %s RETURNING *""", 
+                   (post.title, post.content, post.published, id))
+    updated_post = cursor.fetchone()
+    conn.commit()
+    if updated_post == None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, 
                             detail=f"the post with id {id} is not found")
-    post_dict = post.model_dump()
-    post_dict["id"] = id
-    my_posts[post_index] = post_dict
-    return {"data": post_dict}
+    return {"data": updated_post}
