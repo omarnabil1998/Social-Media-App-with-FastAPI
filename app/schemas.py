@@ -2,21 +2,6 @@ from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, EmailStr
 
-class PostBase(BaseModel):
-    title: str
-    content: str
-    published: bool = True
-
-class PostCreate(PostBase):
-    pass
-
-class PostResponse(PostBase):
-    id: int
-    created_at: datetime
-
-    class Config:
-        from_attributes = True # because by default pydantic model reads data if it is a dictionary but we are returning sqlalchemy model
-
 class UserCreate(BaseModel):
     email: EmailStr
     password: str
@@ -32,6 +17,23 @@ class UserResponse(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+class PostBase(BaseModel):
+    title: str
+    content: str
+    published: bool = True
+
+class PostCreate(PostBase):
+    pass
+
+class PostResponse(PostBase):
+    id: int
+    created_at: datetime
+    owner_id: int
+    owner: UserResponse
+    
+    class Config:
+        from_attributes = True # because by default pydantic model reads data if it is a dictionary but we are returning sqlalchemy model
 
 class TokenResponse(BaseModel):
     Token: str
