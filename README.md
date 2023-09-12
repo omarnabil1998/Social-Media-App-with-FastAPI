@@ -13,3 +13,7 @@
 ## 3) Auth route
 
 #### This route is about login system
+
+## 4) Vote route
+
+ #### This route is about likes system to upvote or back vote a post

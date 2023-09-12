@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, conint
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -35,9 +35,20 @@ class PostResponse(PostBase):
     class Config:
         from_attributes = True # because by default pydantic model reads data if it is a dictionary but we are returning sqlalchemy model
 
+class PostVote(BaseModel):
+    Post: PostResponse
+    votes: int
+    
+    class Config:
+        from_attributes = True # because by default pydantic model reads data if it is a dictionary but we are returning sqlalchemy model
+
 class TokenResponse(BaseModel):
     Token: str
     Token_type: str
 
 class TokenData(BaseModel):
     user_id: Optional[int] = None
+
+class Vote(BaseModel):
+    post_id: int
+    dir: bool
